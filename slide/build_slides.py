@@ -41,11 +41,11 @@ PALE = RGBColor(238, 243, 251)
 BORDER = RGBColor(214, 224, 238)
 WHITE = RGBColor(255, 255, 255)
 LIGHTBLUE = RGBColor(150, 185, 255)
-# Tipografi: Bahnschrift (font teknis bawaan Windows 10/11) untuk headline,
-# angka besar, dan header tabel; Segoe UI untuk body agar tetap enak dibaca.
-FONT = "Segoe UI"
-FONT_HEAD = "Bahnschrift"
-FONT_DISPLAY = "Bahnschrift"
+# Georgia memberi karakter editorial yang lebih akademik tanpa mengorbankan
+# keterbacaan pada judul, angka KPI, tabel, dan body slide.
+FONT = "Georgia"
+FONT_HEAD = "Georgia"
+FONT_DISPLAY = "Georgia"
 
 
 def _rect(s, x, y, w, h, fill, line=None, rounded=False):
