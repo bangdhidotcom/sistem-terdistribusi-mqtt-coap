@@ -1,0 +1,2 @@
+{"ts":1796047952.10827,"event":"GET_READY","extra":{"resource":"/target","port":59740}}
+{"ts":1796047952.6106093,"event":"DELIVER","id":"04096fdb-9936-404d-a4d6-da7bfa40af4e","seq":1,"direction":"m2c","latency_ms":38.001298904418945,"extra":{"verified":true,"resource":"/target","dst_recv_ts":1796047952.609317,"sent_ts":1796047952.5713158,"payload_sha256":"af529e31e14b7e0448281ff0cfd68bedf16818dd436b43db7472c7b20cd9d276"}}

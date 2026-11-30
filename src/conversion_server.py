@@ -3,6 +3,10 @@
 Arah m2c : MQTT subscriber -> CoAP POST /target
 Arah c2m : CoAP GET /source (polling 1 detik) -> MQTT publisher
 
+Deduplikasi berbasis ID dan pencegahan loop berbasis `origin_processed`
+diterapkan pada **kedua** arah. Satu ID hanya boleh masuk log CONV_IN sekali,
+terlepas dari pesan datang lewat MQTT maupun CoAP.
+
 Catatan definisi: spesifikasi menuliskan "delay konversi = waktu penerimaan
 sebelum konversi dikurangi waktu setelah konversi", yang secara harfiah negatif.
 Implementasi memakai konvensi konsisten: conv_send_ts - conv_recv_ts, dan
@@ -21,6 +25,7 @@ import aiocoap
 import paho.mqtt.client as mqtt
 import psutil
 
+from common.config import load_config, scenario
 from common.logging_conf import event_log
 from common.schema import (decode_message, encode_message, mark_processed,
                            now, set_ts, validate_message)
@@ -40,6 +45,18 @@ class ConversionServer:
         self.context: aiocoap.Context | None = None
         self.client: mqtt.Client | None = None
         self._proc = psutil.Process()
+
+    def _claim_id(self, mid: str) -> bool:
+        """Terima ID jika baru; tolak duplikat dengan log SKIP_DUP."""
+        if mid in self.seen_set:
+            event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
+                      "SKIP_DUP", id=mid)
+            return False
+        self.seen.append(mid)
+        self.seen_set.add(mid)
+        if len(self.seen_set) > 5000:
+            self.seen_set.discard(self.seen.popleft())
+        return True
 
     # ---------- MQTT ----------
     def _on_connect(self, client, userdata, flags, reason_code, properties=None):
@@ -67,21 +84,25 @@ class ConversionServer:
             event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
                       "ERROR", id=msg.get("id"), extra={"errors": errors})
             return
+        mid = msg["id"]
         if msg.get("meta", {}).get("origin_processed"):
             event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
-                      "SKIP_LOOP", id=msg["id"])
+                      "SKIP_LOOP", id=mid)
+            return
+        if not self._claim_id(mid):
             return
         set_ts(msg, "conv_recv_ts")
         mark_processed(msg)
         event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
-                  "CONV_IN", id=msg["id"], seq=msg["seq"], direction="m2c")
+                  "CONV_IN", id=mid, seq=msg["seq"], direction="m2c",
+                  extra={"payload_sha256": msg.get("payload_sha256", "")})
         assert self.loop is not None
         fut = asyncio.run_coroutine_threadsafe(self._post_target(msg), self.loop)
         try:
             fut.result(timeout=30)
         except Exception as exc:  # noqa: BLE001
             event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
-                      "ERROR", id=msg["id"], extra={"reason": f"POST gagal: {exc}"})
+                      "ERROR", id=mid, extra={"reason": f"POST gagal: {exc}"})
 
     def _start_mqtt(self) -> None:
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
@@ -94,10 +115,11 @@ class ConversionServer:
 
     # ---------- CoAP ----------
     @staticmethod
-    async def _respond(context, req, timeout: float = 3.0):
-        """Retry cepat dengan timeout untuk request CoAP blockwise."""
+    async def _respond(context, req_factory, timeout: float = 3.0):
+        """Retry cepat dengan request baru pada setiap percobaan."""
         for attempt in range(3):
             try:
+                req = req_factory()
                 return await asyncio.wait_for(context.request(req).response,
                                               timeout=timeout)
             except Exception:
@@ -108,22 +130,24 @@ class ConversionServer:
     async def _post_target(self, msg: dict) -> None:
         assert self.context is not None
         uri = f"coap://{self.coap_host}:{self.coap_port}/target"
-        req = aiocoap.Message(code=aiocoap.Code.POST, uri=uri,
-                              payload=encode_message(msg))
-        resp = await self._respond(self.context, req)
+        req_factory = lambda: aiocoap.Message(  # noqa: E731
+            code=aiocoap.Code.POST, uri=uri, payload=encode_message(msg))
+        resp = await self._respond(self.context, req_factory)
         if resp.code.is_successful() is False:
             raise RuntimeError(f"CoAP POST respons {resp.code}: {resp.payload[:120]!r}")
         set_ts(msg, "conv_send_ts")
         event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
                   "CONV_OUT", id=msg["id"], seq=msg["seq"], direction="m2c",
-                  extra={"response": str(resp.code)})
+                  extra={"response": str(resp.code),
+                         "payload_sha256": msg.get("payload_sha256", "")})
 
     async def _poll_source(self) -> None:
         assert self.context is not None and self.client is not None
         uri = f"coap://{self.coap_host}:{self.coap_port}/source"
-        req = aiocoap.Message(code=aiocoap.Code.GET, uri=uri)
+        req_factory = lambda: aiocoap.Message(  # noqa: E731
+            code=aiocoap.Code.GET, uri=uri)
         try:
-            resp = await self._respond(self.context, req)
+            resp = await self._respond(self.context, req_factory)
         except Exception as exc:  # noqa: BLE001
             event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
                       "ERROR", extra={"reason": f"GET source gagal: {exc}"})
@@ -139,28 +163,24 @@ class ConversionServer:
             if not isinstance(msg, dict) or validate_message(msg):
                 continue
             mid = msg["id"]
-            if mid in self.seen_set:
-                event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
-                          "SKIP_DUP", id=mid)
-                continue
             if msg.get("meta", {}).get("origin_processed"):
                 event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
                           "SKIP_LOOP", id=mid)
                 continue
-            self.seen.append(mid)
-            self.seen_set.add(mid)
-            if len(self.seen_set) > 5000:
-                self.seen_set.discard(self.seen.popleft())
+            if not self._claim_id(mid):
+                continue
             set_ts(msg, "conv_recv_ts")
             mark_processed(msg)
             event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
-                      "CONV_IN", id=mid, seq=msg["seq"], direction="c2m")
+                      "CONV_IN", id=mid, seq=msg["seq"], direction="c2m",
+                      extra={"payload_sha256": msg.get("payload_sha256", "")})
             info = self.client.publish(self.topic_c2m, encode_message(msg), qos=0)
             info.wait_for_publish(timeout=10)
             set_ts(msg, "conv_send_ts")
             event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
                       "CONV_OUT", id=mid, seq=msg["seq"], direction="c2m",
-                      extra={"response": "published"})
+                      extra={"response": "published",
+                             "payload_sha256": msg.get("payload_sha256", "")})
             event_log(os.path.join(self.log_dir, "conversion_server.jsonl"),
                       "PUBLISH_OK", id=mid, direction="c2m")
 
@@ -195,13 +215,15 @@ class ConversionServer:
 
 
 def main() -> None:
+    cfg = load_config()
+    default = scenario(cfg, "m2c")
     ap = argparse.ArgumentParser(description="Conversion server MQTT <-> CoAP")
-    ap.add_argument("--mqtt-host", default=os.environ.get("MQTT_HOST", "127.0.0.1"))
-    ap.add_argument("--mqtt-port", type=int, default=int(os.environ.get("MQTT_PORT", 1883)))
-    ap.add_argument("--coap-host", default=os.environ.get("COAP_HOST", "127.0.0.1"))
-    ap.add_argument("--coap-port", type=int, default=int(os.environ.get("COAP_PORT", 5683)))
-    ap.add_argument("--topic-m2c", default=os.environ.get("TOPIC_M2C", "iot/mqtt_to_coap"))
-    ap.add_argument("--topic-c2m", default=os.environ.get("TOPIC_C2M", "iot/coap_to_mqtt"))
+    ap.add_argument("--mqtt-host", default=default["mqtt_host"])
+    ap.add_argument("--mqtt-port", type=int, default=default["mqtt_port"])
+    ap.add_argument("--coap-host", default=default["coap_host"])
+    ap.add_argument("--coap-port", type=int, default=default["coap_port"])
+    ap.add_argument("--topic-m2c", default=default["topic_m2c"])
+    ap.add_argument("--topic-c2m", default=default["topic_c2m"])
     ap.add_argument("--log-dir", default=os.environ.get("LOG_DIR", "data/raw"))
     args = ap.parse_args()
     server = ConversionServer(args.mqtt_host, args.mqtt_port, args.coap_host,

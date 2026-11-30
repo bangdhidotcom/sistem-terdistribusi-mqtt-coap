@@ -1,13 +1,13 @@
-"""Cek kesiapan port dan log READY."""
+"""Cek kesiapan port dan log READY untuk kedua skenario dari config/config.json."""
 from __future__ import annotations
 
-import os
 import socket
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOPICS = [(os.environ.get("MQTT_HOST", "127.0.0.1"),
-           int(os.environ.get("MQTT_PORT", 1883)))]
+sys.path.insert(0, str(ROOT / "src"))
+from common.config import load_config  # noqa: E402
 
 
 def tcp_open(host: str, port: int) -> bool:
@@ -18,17 +18,29 @@ def tcp_open(host: str, port: int) -> bool:
         return False
 
 
-def main() -> None:
-    log_dir = ROOT / os.environ.get("LOG_DIR", "data/raw")
-    for host, port in TOPICS:
-        print(f"TCP {host}:{port} = {'READY' if tcp_open(host, port) else 'DOWN'}")
+def main() -> int:
+    cfg = load_config()
+    log_dir = ROOT / cfg.get("log_dir", "data/raw")
+    ok = True
+    for direction, ports in cfg["ports"].items():
+        host = ports.get("mqtt_host", cfg.get("mqtt_host", "127.0.0.1"))
+        mqtt_port = int(ports.get("mqtt", cfg.get("mqtt_port", 1883)))
+        coap_port = int(ports.get("coap", cfg.get("coap_port", 5683)))
+        tcp_ok = tcp_open(host, mqtt_port)
+        ok &= tcp_ok
+        print(f"{direction} TCP {host}:{mqtt_port} = {'READY' if tcp_ok else 'DOWN'}")
+        print(f"{direction} CoAP {host}:{coap_port} = UDP "
+              f"(dicek lewat log COAP_READY)")
     for name, marker in [("mqtt_broker.jsonl", "BROKER_READY"),
                          ("coap_server.jsonl", "COAP_READY"),
                          ("conversion_server.jsonl", "CONV_READY")]:
-        p = log_dir / name
-        ok = p.exists() and marker in p.read_text(encoding="utf-8", errors="ignore")
-        print(f"{name}: {marker} = {'OK' if ok else 'WAITING'}")
+        path = log_dir / name
+        marker_ok = path.exists() and marker in path.read_text(
+            encoding="utf-8", errors="ignore")
+        ok &= marker_ok
+        print(f"{name}: {marker} = {'OK' if marker_ok else 'WAITING'}")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

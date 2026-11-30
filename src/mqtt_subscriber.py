@@ -7,6 +7,7 @@ import time
 
 import paho.mqtt.client as mqtt
 
+from common.config import load_config, scenario
 from common.logging_conf import event_log
 from common.schema import decode_message, now, payload_of, sha256_of, validate_message
 
@@ -14,10 +15,12 @@ SEEN: set[str] = set()
 
 
 def main() -> None:
+    cfg = load_config()
+    default = scenario(cfg, "c2m")
     ap = argparse.ArgumentParser(description="MQTT subscriber")
-    ap.add_argument("--host", default=os.environ.get("MQTT_HOST", "127.0.0.1"))
-    ap.add_argument("--port", type=int, default=int(os.environ.get("MQTT_PORT", 1883)))
-    ap.add_argument("--topic", default=os.environ.get("TOPIC_C2M", "iot/coap_to_mqtt"))
+    ap.add_argument("--host", default=default["mqtt_host"])
+    ap.add_argument("--port", type=int, default=default["mqtt_port"])
+    ap.add_argument("--topic", default=default["topic_c2m"])
     ap.add_argument("--duration", type=float, default=0.0)
     ap.add_argument("--log-dir", default=os.environ.get("LOG_DIR", "data/raw"))
     args = ap.parse_args()
@@ -50,13 +53,16 @@ def main() -> None:
         event_log(os.path.join(args.log_dir, "mqtt_subscriber.jsonl"), "DELIVER",
                   id=mid, seq=msg["seq"], direction="c2m", latency_ms=latency,
                   extra={"verified": ok, "topic": message.topic,
-                         "dst_recv_ts": recv_ts, "sent_ts": msg["sent_ts"]})
+                         "dst_recv_ts": recv_ts, "sent_ts": msg["sent_ts"],
+                         "payload_sha256": msg["payload_sha256"]})
 
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="mqtt_subscriber")
     client.on_connect = on_connect
     client.on_message = on_message
     client.connect(args.host, args.port, keepalive=60)
     client.loop_start()
+    event_log(os.path.join(args.log_dir, "mqtt_subscriber.jsonl"), "SUB_READY",
+              extra={"topic": args.topic, "port": args.port})
     if args.duration > 0:
         time.sleep(args.duration)
     else:

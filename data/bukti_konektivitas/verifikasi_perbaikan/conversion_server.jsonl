@@ -1,0 +1,9 @@
+{"ts":1796047952.3670456,"event":"CONV_READY","extra":{"stage":"coap"}}
+{"ts":1796047952.3983634,"event":"CONV_READY","extra":{"subscribed":["iot/test_m2c","iot/test_c2m"]}}
+{"ts":1796047952.5908625,"event":"CONV_IN","id":"04096fdb-9936-404d-a4d6-da7bfa40af4e","seq":1,"direction":"m2c","extra":{"payload_sha256":"af529e31e14b7e0448281ff0cfd68bedf16818dd436b43db7472c7b20cd9d276"}}
+{"ts":1796047952.6000955,"event":"CONV_OUT","id":"04096fdb-9936-404d-a4d6-da7bfa40af4e","seq":1,"direction":"m2c","extra":{"response":"2.04 Changed","payload_sha256":"af529e31e14b7e0448281ff0cfd68bedf16818dd436b43db7472c7b20cd9d276"}}
+{"ts":1796047952.6031053,"event":"SKIP_DUP","id":"04096fdb-9936-404d-a4d6-da7bfa40af4e"}
+{"ts":1796047954.414958,"event":"CONV_IN","id":"bc23903d-867f-4f56-aa05-b41ad70deb1d","seq":1,"direction":"c2m","extra":{"payload_sha256":"05e8c6ce09eb65cae6715cae1f0a64d9837fae28722f793752fe98d9064dfc01"}}
+{"ts":1796047954.4184706,"event":"CONV_OUT","id":"bc23903d-867f-4f56-aa05-b41ad70deb1d","seq":1,"direction":"c2m","extra":{"response":"published","payload_sha256":"05e8c6ce09eb65cae6715cae1f0a64d9837fae28722f793752fe98d9064dfc01"}}
+{"ts":1796047954.4203541,"event":"PUBLISH_OK","id":"bc23903d-867f-4f56-aa05-b41ad70deb1d","direction":"c2m"}
+{"ts":1796047954.4223366,"event":"SKIP_DUP","id":"bc23903d-867f-4f56-aa05-b41ad70deb1d"}

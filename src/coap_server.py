@@ -16,6 +16,7 @@ import aiocoap
 from aiocoap import Code, Message
 from aiocoap.resource import Resource, Site
 
+from common.config import load_config, scenario
 from common.logging_conf import event_log
 from common.schema import decode_message, now, validate_message
 
@@ -107,9 +108,11 @@ async def serve(host: str, port: int) -> None:
 
 
 def main() -> None:
+    cfg = load_config()
+    default = scenario(cfg, "c2m")
     ap = argparse.ArgumentParser(description="CoAP server untuk eksperimen")
-    ap.add_argument("--host", default=os.environ.get("COAP_HOST", "127.0.0.1"))
-    ap.add_argument("--port", type=int, default=int(os.environ.get("COAP_PORT", 5683)))
+    ap.add_argument("--host", default=default["coap_host"])
+    ap.add_argument("--port", type=int, default=default["coap_port"])
     args = ap.parse_args()
     asyncio.run(serve(args.host, args.port))
 

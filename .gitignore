@@ -8,7 +8,9 @@ env/
 # Payload biner dapat direproduksi dengan experiments/payload_gen.py
 data/payload_*.bin
 
-# Log JSONL per-run bersifat sementara; bukti utama ada di messages.csv
+# Log JSONL mentah seluruh kampanye (~276 MB) sengaja tidak diunggah.
+# Contoh per arah, bukti konektivitas, dan log verifikasi perbaikan tersedia
+# di data/bukti_konektivitas/ dan ikut dipublikasikan.
 data/raw/*/*.jsonl
 
 # Status/checkpoint internal (bukan luaran yang dikumpulkan)
@@ -20,21 +22,9 @@ data/final_retry_pid.txt
 data/perfect_pid.txt
 data/*done*.txt
 
-# Alat pembangun artefak, draf, dan catatan internal: dipakai lokal saja,
-# tidak dipublikasikan ke repository GitHub.
-DIAGRAM_QA_REPORT.md
-diagram_specs/
-vendor/jump2/
-laporan/*.py
-laporan/content_enriched.md
-slide/build_slides.py
-experiments/plotting.py
-experiments/rerun_failed.py
-panduan/Panduan_Pengumpulan_LMS.md
-panduan/QnA.md
-panduan/Demo_Cepat.md
+# Skrip retry internal tidak dipublikasikan. Semua generator artefak,
+# spesifikasi diagram, panduan demo, QnA, dan QA diagram SENGAJA diunggah.
 scripts/final_retry.ps1
 scripts/perfect_run.ps1
 scripts/rerun_and_finalize.ps1
 tests/debug_broker.py
-data/bukti_konektivitas/

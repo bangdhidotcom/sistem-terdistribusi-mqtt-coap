@@ -1,0 +1,6 @@
+{"ts":1796047951.629169,"event":"COAP_READY","host":"127.0.0.1","port":59740}
+{"ts":1796047952.5968971,"event":"POST_OK","id":"04096fdb-9936-404d-a4d6-da7bfa40af4e","seq":1,"direction":"m2c","extra":{"resource":"/target","size":391}}
+{"ts":1796047952.60671,"event":"GET_OK","count":1,"extra":{"resource":"/target"}}
+{"ts":1796047954.2564037,"event":"POST_OK","id":"bc23903d-867f-4f56-aa05-b41ad70deb1d","seq":1,"direction":"c2m","extra":{"resource":"/source","size":356}}
+{"ts":1796047954.2615607,"event":"POST_OK","id":"bc23903d-867f-4f56-aa05-b41ad70deb1d","seq":1,"direction":"c2m","extra":{"resource":"/source","size":356}}
+{"ts":1796047954.3948543,"event":"GET_OK","count":2,"extra":{"resource":"/source"}}

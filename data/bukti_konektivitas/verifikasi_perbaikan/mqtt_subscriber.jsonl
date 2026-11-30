@@ -1,0 +1,2 @@
+{"ts":1796047951.2195225,"event":"SUB_READY","extra":{"topic":"iot/test_c2m","port":59739}}
+{"ts":1796047954.4186382,"event":"DELIVER","id":"bc23903d-867f-4f56-aa05-b41ad70deb1d","seq":1,"direction":"c2m","latency_ms":707.5738906860352,"extra":{"verified":true,"topic":"iot/test_c2m","dst_recv_ts":1796047954.4174278,"sent_ts":1796047953.709854,"payload_sha256":"05e8c6ce09eb65cae6715cae1f0a64d9837fae28722f793752fe98d9064dfc01"}}

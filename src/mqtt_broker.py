@@ -7,6 +7,7 @@ ke subscriber melalui TCP, sesuai spesifikasi tugas.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import socket
 import socketserver
@@ -14,6 +15,7 @@ import struct
 import threading
 from typing import Dict, Set
 
+from common.config import load_config
 from common.logging_conf import event_log
 
 STATE_LOCK = threading.Lock()
@@ -62,7 +64,7 @@ def _send(sock: socket.socket, data: bytes) -> None:
         pass
 
 
-def _publish_to_subscribers(topic: str, payload: bytes) -> None:
+def _publish_to_subscribers(topic: str, payload: bytes) -> int:
     body = _enc_str(topic) + payload
     packet = bytes([0x30]) + _packet_len(body) + body
     with STATE_LOCK:
@@ -70,6 +72,7 @@ def _publish_to_subscribers(topic: str, payload: bytes) -> None:
                    if any(_matches(f, topic) for f in t)]
     for sock, _ in targets:
         _send(sock, packet)
+    return len(targets)
 
 
 def _matches(filter_: str, topic: str) -> bool:
@@ -100,6 +103,31 @@ def _packet_len(body: bytes) -> bytes:
             out.append(b)
             break
     return bytes(out)
+
+
+def _log_broker_publish(handler, topic: str, payload: bytes,
+                        subscribers: int) -> None:
+    """Bukti minimum §3.1: pesan terlihat pada broker, bukan hanya READY."""
+    log_dir = getattr(handler.server, "log_dir",
+                      os.environ.get("LOG_DIR", "data/raw"))
+    extra: dict[str, object] = {
+        "topic": topic, "payload_size": len(payload),
+        "subscribers": subscribers,
+    }
+    ident: dict[str, object] = {"id": None, "seq": None,
+                                "direction": None, "sent_ts": None}
+    try:
+        msg = json.loads(payload.decode("utf-8"))
+        if isinstance(msg, dict):
+            for key in ident:
+                ident[key] = msg.get(key)
+            extra["payload_sha256"] = msg.get("payload_sha256", "")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        pass
+    event_log(os.path.join(log_dir, "mqtt_broker.jsonl"),
+              "BROKER_PUBLISH", id=ident["id"], seq=ident["seq"],
+              direction=ident["direction"], sent_ts=ident["sent_ts"],
+              extra=extra)
 
 
 class BrokerHandler(socketserver.StreamRequestHandler):
@@ -141,7 +169,8 @@ class BrokerHandler(socketserver.StreamRequestHandler):
                         pid = body[off:off + 2]
                         off += 2
                         _send(self.request, bytes([0x40, 0x02]) + pid)
-                    _publish_to_subscribers(topic, body[off:])
+                    count = _publish_to_subscribers(topic, body[off:])
+                    _log_broker_publish(self, topic, body[off:], count)
                 elif ptype == 12:  # PINGREQ
                     _send(self.request, bytes([0xD0, 0x00]))
                 elif ptype == 14:  # DISCONNECT
@@ -163,13 +192,16 @@ class Broker(socketserver.ThreadingTCPServer):
 
 
 def main() -> None:
+    cfg = load_config()
+    default = cfg["ports"]["m2c"]
     ap = argparse.ArgumentParser(description="Broker MQTT lokal untuk eksperimen")
-    ap.add_argument("--host", default=os.environ.get("MQTT_HOST", "127.0.0.1"))
-    ap.add_argument("--port", type=int, default=int(os.environ.get("MQTT_PORT", 1883)))
+    ap.add_argument("--host", default=os.environ.get("MQTT_HOST", default.get("mqtt_host", "127.0.0.1")))
+    ap.add_argument("--port", type=int, default=int(os.environ.get("MQTT_PORT", default.get("mqtt", 1883))))
     ap.add_argument("--log", default=os.environ.get("LOG_DIR", "data/raw"))
     args = ap.parse_args()
 
     with Broker((args.host, args.port), BrokerHandler) as server:
+        server.log_dir = args.log
         event_log(os.path.join(args.log, "mqtt_broker.jsonl"), "BROKER_READY",
                   host=args.host, port=args.port)
         try:

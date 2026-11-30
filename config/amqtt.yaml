@@ -1,3 +1,6 @@
+# Konfigurasi REFERENSI untuk broker amqtt eksternal (opsional).
+# Runner utama memakai broker mandiri src/mqtt_broker.py dengan port/topik
+# dari config/config.json, sehingga berkas ini tidak dibaca saat runtime.
 listener:
   tcp:
     address: 127.0.0.1:1883

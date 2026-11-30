@@ -2,5 +2,7 @@
   "total_messages": 290107,
   "total_delivered": 289571,
   "overall_success_pct": 99.815,
-  "runs": 40
+  "runs": 40,
+  "lost_ids": 536,
+  "dataset_note": "Kampanye 40 run memakai data log existing; metrik dihitung ulang dengan bucket elapsed dan statistik CPU agregat."
 }

@@ -3,5 +3,30 @@
   "mqtt_port": 1883,
   "coap_host": "127.0.0.1",
   "coap_port": 5683,
-  "state_file": "data/state.json"
+  "state_file": "data/state.json",
+  "topics": {
+    "m2c": "iot/mqtt_to_coap",
+    "c2m": "iot/coap_to_mqtt"
+  },
+  "ports": {
+    "m2c": {
+      "mqtt_host": "127.0.0.1",
+      "mqtt": 1883,
+      "coap_host": "127.0.0.1",
+      "coap": 5683
+    },
+    "c2m": {
+      "mqtt_host": "127.0.0.1",
+      "mqtt": 1884,
+      "coap_host": "127.0.0.1",
+      "coap": 5684
+    }
+  },
+  "campaign": {
+    "rates": [10, 20],
+    "reps": 10,
+    "duration": 600,
+    "payload_size": 4096,
+    "packet_growth": "none"
+  }
 }
