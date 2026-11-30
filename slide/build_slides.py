@@ -41,12 +41,11 @@ PALE = RGBColor(238, 243, 251)
 BORDER = RGBColor(214, 224, 238)
 WHITE = RGBColor(255, 255, 255)
 LIGHTBLUE = RGBColor(150, 185, 255)
-# Aptos tidak terpasang di mesin ini sehingga PowerPoint fallback ke Calibri.
-# Segoe UI tersedia di Windows dan tampil lebih modern; Semilight dipakai
-# untuk hierarki angka besar/judul utama.
+# Tipografi: Bahnschrift (font teknis bawaan Windows 10/11) untuk headline,
+# angka besar, dan header tabel; Segoe UI untuk body agar tetap enak dibaca.
 FONT = "Segoe UI"
-FONT_HEAD = "Segoe UI"
-FONT_DISPLAY = "Segoe UI Semilight"
+FONT_HEAD = "Bahnschrift"
+FONT_DISPLAY = "Bahnschrift"
 
 
 def _rect(s, x, y, w, h, fill, line=None, rounded=False):
@@ -84,7 +83,7 @@ def _text(s, text, x, y, w, h, size=14, bold=False, color=TEXT,
 
 def chrome(s, title, kicker=None, accent=BLUE):
     _rect(s, 0, 0, W, 0.10, accent)
-    _text(s, title, 0.55, 0.25, 12.25, 0.66, size=25.5, bold=True,
+    _text(s, title, 0.55, 0.24, 12.25, 0.68, size=27, bold=True,
           color=NAVY, font=FONT_HEAD)
     if kicker:
         _text(s, kicker.upper(), 0.57, 0.93, 12.2, 0.28,
@@ -120,8 +119,8 @@ def steps(s, items, x, y, w, accent=BLUE, size=12.5, gap=0.86):
 def card(s, x, y, w, h, title, lines, accent=BLUE, size=12.5):
     _rect(s, x, y, w, h, PALE, line=BORDER, rounded=True)
     _rect(s, x, y, w, 0.07, accent)
-    _text(s, title, x + 0.22, y + 0.17, w - 0.44, 0.40,
-          size=14.5, bold=True, color=accent, font=FONT_HEAD)
+    _text(s, title, x + 0.22, y + 0.16, w - 0.44, 0.42,
+          size=15.5, bold=True, color=accent, font=FONT_HEAD)
     bullets(s, lines, x + 0.22, y + 0.68, w - 0.44, h - 0.82,
             size=size, spacing=7)
 
@@ -130,7 +129,7 @@ def kpi(s, x, y, w, h, value, label, accent=BLUE):
     _rect(s, x, y, w, h, WHITE, line=BORDER, rounded=True)
     _rect(s, x, y, 0.07, h, accent)
     _text(s, value, x + 0.18, y + 0.10, w - 0.30, 0.55,
-          size=24, bold=False, color=accent, font=FONT_DISPLAY)
+          size=26, bold=True, color=accent, font=FONT_DISPLAY)
     _text(s, label, x + 0.18, y + 0.66, w - 0.30, h - 0.70,
           size=10.5, color=MUTED)
 
@@ -161,7 +160,7 @@ def table_shape(s, rows, x=0.55, y=1.55, w=12.23, h=4.9, size=11):
             c.vertical_anchor = MSO_ANCHOR.MIDDLE
             for p in c.text_frame.paragraphs:
                 p.alignment = PP_ALIGN.CENTER
-                p.font.name = FONT
+                p.font.name = FONT_HEAD if i == 0 else FONT
                 p.font.size = Pt(size + (0.5 if i == 0 else 0))
                 p.font.bold = i == 0
                 p.font.color.rgb = WHITE if i == 0 else TEXT
@@ -173,8 +172,8 @@ _rect(s, 0, 0, W, H, NAVY)
 _rect(s, 0, 0, 0.16, H, BLUE)
 _text(s, "SISTEM TERDISTRIBUSI A   •   PROJECT AKHIR", 0.75, 0.65, 11.8, 0.4,
       size=12, bold=True, color=LIGHTBLUE, font=FONT_HEAD)
-_text(s, "Replikasi Conversion Server\nMQTT ↔ CoAP", 0.75, 1.22, 11.8, 1.85,
-      size=34, bold=False, color=WHITE, font=FONT_DISPLAY)
+_text(s, "Replikasi Conversion Server\nMQTT ↔ CoAP", 0.75, 1.20, 11.8, 1.90,
+      size=36, bold=True, color=WHITE, font=FONT_DISPLAY)
 _text(s, "Komunikasi dua arah pada jaringan IP konvensional — tanpa SDN / OpenFlow",
       0.75, 3.05, 11.8, 0.45, size=14.5, color=RGBColor(205, 218, 240))
 for i, (name, nim) in enumerate([
@@ -347,7 +346,7 @@ s = chrome(prs.slides.add_slide(BLANK), "Kesimpulan dan Luaran",
 _rect(s, 0.55, 1.35, 12.23, 1.25, PALE, line=BORDER, rounded=True)
 _rect(s, 0.55, 1.35, 0.09, 1.25, GREEN)
 _text(s, "Conversion server dua arah berhasil direplikasi pada jaringan IP konvensional.",
-      0.85, 1.58, 11.6, 0.48, size=19, bold=False, color=NAVY,
+      0.85, 1.58, 11.6, 0.48, size=20, bold=True, color=NAVY,
       font=FONT_DISPLAY)
 _text(s, "Enam peran • ID unik • timestamp • payload terverifikasi • dedup dua arah • log broker",
       0.85, 2.08, 11.6, 0.35, size=12, color=MUTED)
