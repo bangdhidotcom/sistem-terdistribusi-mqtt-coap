@@ -41,7 +41,12 @@ PALE = RGBColor(238, 243, 251)
 BORDER = RGBColor(214, 224, 238)
 WHITE = RGBColor(255, 255, 255)
 LIGHTBLUE = RGBColor(150, 185, 255)
-FONT = "Aptos"
+# Aptos tidak terpasang di mesin ini sehingga PowerPoint fallback ke Calibri.
+# Segoe UI tersedia di Windows dan tampil lebih modern; Semilight dipakai
+# untuk hierarki angka besar/judul utama.
+FONT = "Segoe UI"
+FONT_HEAD = "Segoe UI"
+FONT_DISPLAY = "Segoe UI Semilight"
 
 
 def _rect(s, x, y, w, h, fill, line=None, rounded=False):
@@ -59,7 +64,7 @@ def _rect(s, x, y, w, h, fill, line=None, rounded=False):
 
 
 def _text(s, text, x, y, w, h, size=14, bold=False, color=TEXT,
-          align=PP_ALIGN.LEFT, middle=False):
+          align=PP_ALIGN.LEFT, middle=False, font=None):
     box = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = box.text_frame
     tf.word_wrap = True
@@ -69,7 +74,7 @@ def _text(s, text, x, y, w, h, size=14, bold=False, color=TEXT,
         tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     p = tf.paragraphs[0]
     p.text = str(text)
-    p.font.name = FONT
+    p.font.name = font or FONT
     p.font.size = Pt(size)
     p.font.bold = bold
     p.font.color.rgb = color
@@ -79,10 +84,11 @@ def _text(s, text, x, y, w, h, size=14, bold=False, color=TEXT,
 
 def chrome(s, title, kicker=None, accent=BLUE):
     _rect(s, 0, 0, W, 0.10, accent)
-    _text(s, title, 0.55, 0.27, 12.25, 0.62, size=24, bold=True, color=NAVY)
+    _text(s, title, 0.55, 0.25, 12.25, 0.66, size=25.5, bold=True,
+          color=NAVY, font=FONT_HEAD)
     if kicker:
-        _text(s, kicker.upper(), 0.57, 0.92, 12.2, 0.28,
-              size=10.5, bold=True, color=accent)
+        _text(s, kicker.upper(), 0.57, 0.93, 12.2, 0.28,
+              size=10.5, bold=True, color=accent, font=FONT_HEAD)
     _rect(s, 0, 7.20, W, 0.30, NAVY)
     _text(s, "SISTEM TERDISTRIBUSI A   •   REPLIKASI MQTT ↔ CoAP   •   %02d"
           % len(prs.slides._sldIdLst),
@@ -114,8 +120,8 @@ def steps(s, items, x, y, w, accent=BLUE, size=12.5, gap=0.86):
 def card(s, x, y, w, h, title, lines, accent=BLUE, size=12.5):
     _rect(s, x, y, w, h, PALE, line=BORDER, rounded=True)
     _rect(s, x, y, w, 0.07, accent)
-    _text(s, title, x + 0.22, y + 0.18, w - 0.44, 0.38,
-          size=14, bold=True, color=accent)
+    _text(s, title, x + 0.22, y + 0.17, w - 0.44, 0.40,
+          size=14.5, bold=True, color=accent, font=FONT_HEAD)
     bullets(s, lines, x + 0.22, y + 0.68, w - 0.44, h - 0.82,
             size=size, spacing=7)
 
@@ -123,8 +129,8 @@ def card(s, x, y, w, h, title, lines, accent=BLUE, size=12.5):
 def kpi(s, x, y, w, h, value, label, accent=BLUE):
     _rect(s, x, y, w, h, WHITE, line=BORDER, rounded=True)
     _rect(s, x, y, 0.07, h, accent)
-    _text(s, value, x + 0.18, y + 0.12, w - 0.30, 0.52,
-          size=23, bold=True, color=accent)
+    _text(s, value, x + 0.18, y + 0.10, w - 0.30, 0.55,
+          size=24, bold=False, color=accent, font=FONT_DISPLAY)
     _text(s, label, x + 0.18, y + 0.66, w - 0.30, h - 0.70,
           size=10.5, color=MUTED)
 
@@ -166,9 +172,9 @@ s = prs.slides.add_slide(BLANK)
 _rect(s, 0, 0, W, H, NAVY)
 _rect(s, 0, 0, 0.16, H, BLUE)
 _text(s, "SISTEM TERDISTRIBUSI A   •   PROJECT AKHIR", 0.75, 0.65, 11.8, 0.4,
-      size=12, bold=True, color=LIGHTBLUE)
-_text(s, "Replikasi Conversion Server\nMQTT ↔ CoAP", 0.75, 1.25, 11.8, 1.75,
-      size=31, bold=True, color=WHITE)
+      size=12, bold=True, color=LIGHTBLUE, font=FONT_HEAD)
+_text(s, "Replikasi Conversion Server\nMQTT ↔ CoAP", 0.75, 1.22, 11.8, 1.85,
+      size=34, bold=False, color=WHITE, font=FONT_DISPLAY)
 _text(s, "Komunikasi dua arah pada jaringan IP konvensional — tanpa SDN / OpenFlow",
       0.75, 3.05, 11.8, 0.45, size=14.5, color=RGBColor(205, 218, 240))
 for i, (name, nim) in enumerate([
@@ -341,7 +347,8 @@ s = chrome(prs.slides.add_slide(BLANK), "Kesimpulan dan Luaran",
 _rect(s, 0.55, 1.35, 12.23, 1.25, PALE, line=BORDER, rounded=True)
 _rect(s, 0.55, 1.35, 0.09, 1.25, GREEN)
 _text(s, "Conversion server dua arah berhasil direplikasi pada jaringan IP konvensional.",
-      0.85, 1.60, 11.6, 0.45, size=17, bold=True, color=NAVY)
+      0.85, 1.58, 11.6, 0.48, size=19, bold=False, color=NAVY,
+      font=FONT_DISPLAY)
 _text(s, "Enam peran • ID unik • timestamp • payload terverifikasi • dedup dua arah • log broker",
       0.85, 2.08, 11.6, 0.35, size=12, color=MUTED)
 for i, (title, body, col) in enumerate([
